@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>四千周</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#100e0c;--surface:#191613;--surface2:#221e1a;--line:#2f2a24;
+  --text:#efe6d6;--muted:#a09584;--faint:#6b6255;
+  --gold:#e0b872;--gold-soft:#f6e3b8;--gold-deep:#a9793a;--now:#ff6a3d;--ev:#7ad0bd;--future:#2b2621;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;
+  --hand:"Kaiti SC","STKaiti","KaiTi","Kaiti",var(--serif);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --tabh:62px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#070605}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+body.lock{overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;background:var(--bg);
+  padding:calc(var(--safe-t) + 8px) 16px calc(var(--tabh) + var(--safe-b) + 12px);overflow-x:hidden}
+.glow::before{content:"";position:absolute;inset:0 0 auto 0;height:380px;pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(224,184,114,.16),transparent 70%)}
+.app>*{position:relative}
+
+.bar{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 4px}
+.brand{font-family:var(--serif);font-size:17px;letter-spacing:.32em;color:var(--gold-soft)}
+.today{margin-left:auto;margin-right:8px;font-size:12px;color:var(--faint);letter-spacing:.04em}
+.icon-btn{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center;color:var(--muted);border-radius:50%}
+.icon-btn:active{background:var(--surface2)}
+
+.view{display:none;padding:0 4px 24px}
+.view.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.kicker{font-size:11px;letter-spacing:.24em;color:var(--faint)}
+.page-title{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:.04em;margin:14px 0 6px}
+.page-sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+
+/* ---------- 第一页：一眼全览 ---------- */
+#v-home.on{display:flex;flex-direction:column;padding:0;
+  height:calc(100vh - var(--safe-t) - var(--safe-b) - var(--tabh) - 68px);
+  height:calc(100dvh - var(--safe-t) - var(--safe-b) - var(--tabh) - 68px)}
+.g-top{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 10px;font-size:13px;color:var(--muted)}
+.g-top b{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--gold-soft);margin-right:4px}
+.g-top em{font-style:normal;color:var(--text)}
+.g-area{flex:1;min-height:0;position:relative;cursor:pointer;border-radius:8px}
+.g-area canvas{position:absolute;inset:0;width:100%;height:100%}
+.g-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:2px;background:#3d362d}
+.legend .l-past{background:linear-gradient(90deg,#8f7040,#e6c079)}.legend .l-now{background:var(--now)}
+.legend .l-note{background:var(--gold-soft)}.legend .l-ev{background:var(--ev)}
+.g-more{color:var(--gold);white-space:nowrap}
+.pulse,.pick{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:3px}
+.pulse{border:1px solid var(--now);animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{opacity:.9;scale:.7}100%{opacity:0;scale:3}}
+.pick{border:1.5px solid #fff;box-shadow:0 0 0 3px rgba(16,14,12,.85);display:none}
+
+/* ---------- 全屏页 ---------- */
+.page{position:fixed;top:0;bottom:0;left:50%;width:100%;max-width:480px;background:var(--bg);overflow-y:auto;
+  transform:translate(-50%,100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;
+  display:flex;flex-direction:column;overscroll-behavior:contain}
+.page.on{transform:translate(-50%,0);visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+#detail{z-index:25}#record{z-index:40}
+.p-bar{position:sticky;top:0;z-index:2;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  padding:calc(var(--safe-t) + 6px) 12px 6px;background:rgba(16,14,12,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.p-btn{height:44px;padding:0 10px;color:var(--muted);font-size:15px;justify-self:start;display:inline-flex;align-items:center;gap:4px;border-radius:10px}
+.p-btn:active{background:var(--surface2)}
+.p-title{font-size:14px;color:var(--muted);letter-spacing:.1em}
+.p-act{justify-self:end;height:36px;padding:0 18px;border-radius:999px;background:var(--gold);color:#1a1408;font-weight:600;font-size:14px}
+.p-act:active{filter:brightness(.9)}
+.p-body{flex:1;padding:0 20px calc(28px + var(--safe-b));position:relative}
+
+/* 总览详情 */
+.hero{text-align:center;padding:26px 0 30px}
+.hero .lead,.hero .unit{font-family:var(--serif);color:var(--muted);font-size:15px;letter-spacing:.3em;margin-right:-.3em}
+.hero .num{font-family:var(--serif);font-weight:700;font-size:clamp(76px,25vw,112px);line-height:1.05;letter-spacing:-.02em;
+  background:linear-gradient(180deg,#fff1cf 10%,var(--gold) 60%,var(--gold-deep) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 2px}
+.meter{margin:26px auto 0;max-width:300px}
+.meter .track{height:2px;background:var(--line);border-radius:2px;position:relative}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--gold-deep),var(--gold-soft));border-radius:2px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.meter .knob{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--now);box-shadow:0 0 12px var(--now);left:0;transition:left 1.2s cubic-bezier(.2,.7,.2,1)}
+.meter .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px}
+.meter .ends b{color:var(--text);font-weight:500}
+.grid-wrap{position:relative}
+#grid{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+.grid-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:10px}
+.center{justify-content:center;font-size:12px;color:var(--muted);margin-top:16px}
+.hint{text-align:center;font-size:12px;color:var(--faint);margin-top:10px}
+.section{margin-top:38px}
+.section h2{font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:.06em;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tile .t-num{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.2;color:var(--gold-soft)}
+.tile .t-lab{font-size:12px;color:var(--muted);margin-top:4px}
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:2px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row span{color:var(--muted)}
+.quote{font-family:var(--serif);text-align:center;color:var(--muted);font-size:14px;letter-spacing:.12em;line-height:2;margin:40px 0 0}
+
+/* ---------- 这一年 ---------- */
+.year-nav{display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px}
+.year-nav h1{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:.04em}
+.arrows{display:flex;gap:6px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);flex:none}
+.round:active{background:var(--surface2)}
+.round:disabled{opacity:.3}
+.ygrid{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin:8px 0 12px}
+.yc{aspect-ratio:1;border-radius:5px;background:var(--future);position:relative}
+.yc:active{transform:scale(.88)}
+.yc.past{background:var(--gold)}
+.yc.now{background:var(--now);box-shadow:0 0 14px rgba(255,106,61,.5)}
+.yc.has::after{content:"";position:absolute;inset:auto 0 3px 0;margin:auto;width:4px;height:4px;border-radius:50%;background:var(--gold-soft)}
+.yc.past.has::after,.yc.now.has::after{background:var(--bg)}
+.yc.ev{outline:1.5px solid var(--ev);outline-offset:1px}
+.ymeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);min-height:32px}
+.ymeta button{color:var(--gold);font-size:12px;height:32px;padding:0 4px}
+.ymeta button:disabled{color:var(--muted);cursor:default}
+.yc.in{animation:cellIn .35s both}
+@keyframes cellIn{from{opacity:0;transform:scale(.4)}}
+.entry{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.entry:active{background:var(--surface2)}
+.entry .e-top{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-bottom:4px}
+.entry .e-top b{color:var(--gold);font-weight:500}
+.entry p{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:26px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+.cta{display:inline-block;margin-top:14px;padding:11px 24px;border-radius:999px;background:var(--gold);color:#1a1408;font-weight:600;font-size:14px}
+.cta:active{filter:brightness(.9)}
+
+/* ---------- 记录页 ---------- */
+.r-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:22px}
+.r-num{text-align:center;flex:1;font-family:var(--serif);font-size:40px;font-weight:700;line-height:1.2}
+.r-num small{font-size:15px;color:var(--muted);font-weight:400;margin:0 6px}
+.r-dates{text-align:center;font-size:13px;color:var(--muted);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
+.chip{font-size:12px;padding:4px 12px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.chip.past{color:var(--gold)}.chip.now{background:rgba(255,106,61,.14);color:var(--now)}
+.chip.ev{background:rgba(122,208,189,.13);color:var(--ev)}
+.week-bar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px auto 2px;max-width:260px}
+.week-bar i{height:4px;border-radius:4px;background:var(--line)}
+.week-bar i.f{background:var(--now)}
+.r-hint{margin-top:44px}
+.r-rule{height:1px;background:var(--line);margin:22px 0}
+.r-text{font-family:var(--serif);font-size:18px;line-height:2;white-space:pre-wrap;word-break:break-word}
+.r-empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.r-empty div{font-family:var(--serif);font-size:18px;color:var(--faint);margin-bottom:6px;letter-spacing:.1em}
+textarea{display:block;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:16px;line-height:1.8;resize:none}
+#wNote{min-height:46vh;font-family:var(--serif);font-size:18px;line-height:2}
+.field::placeholder,textarea::placeholder{color:var(--faint)}
+.field:focus,textarea:focus{outline:none;border-color:var(--gold)}
+
+/* ---------- 轨迹：环山公路 ---------- */
+#road{display:block;width:100%;touch-action:pan-y;overflow:visible}
+#road text{font-family:var(--sans);font-size:10px;fill:var(--faint)}
+#road .n-title{font-family:var(--serif);font-size:14px;font-weight:600;fill:var(--text)}
+#road .n-sub{fill:var(--muted)}
+#road .today-t{fill:var(--now);font-size:11px}
+#road .node{cursor:pointer}
+#road .roadhit{cursor:copy}
+.addfab{position:fixed;right:max(16px,calc(50% - 224px));bottom:calc(var(--tabh) + var(--safe-b) + 16px);z-index:15;width:52px;height:52px;border-radius:50%;
+  background:var(--gold);color:#1a1408;display:none;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.addfab.on{display:grid}
+.addfab:active{filter:brightness(.9)}
+
+/* ---------- 清单：便利贴 ---------- */
+.stack{position:relative;height:350px;margin:10px 0 0;display:grid;place-items:start center}
+.note{position:absolute;top:8px;width:min(290px,84%);aspect-ratio:1;border-radius:3px 3px 22px 3px;padding:34px 22px 16px;color:#2b2414;
+  display:flex;flex-direction:column;box-shadow:0 1px 1px rgba(0,0,0,.25),0 12px 26px rgba(0,0,0,.42);
+  transform:translate(var(--x),calc(var(--k)*10px)) rotate(var(--r));transform-origin:50% 0;
+  transition:transform .28s ease;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.note::before{content:"";position:absolute;top:-9px;left:50%;width:86px;height:22px;margin-left:-43px;background:rgba(255,255,255,.42);transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.note::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:14px 0 22px 0;background:linear-gradient(135deg,rgba(0,0,0,.14),rgba(0,0,0,0) 60%)}
+.note.rise{animation:rise .32s cubic-bezier(.2,.8,.2,1)}
+.note.drop{animation:drop .36s cubic-bezier(.2,.8,.2,1)}
+.note.pop{animation:pop .36s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes rise{from{transform:translate(var(--x0),calc((var(--k) + 1)*10px)) rotate(var(--r0))}}
+@keyframes drop{from{transform:translate(-120%,40px) rotate(-22deg)}}
+@keyframes pop{from{transform:translate(0,-46px) rotate(7deg) scale(1.1);opacity:0}}
+.note .stamp.hit{animation:stampIn .32s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes stampIn{from{transform:rotate(9deg) scale(2.4);opacity:0}}
+.note.under{pointer-events:none}
+.note.under>*{opacity:.35}
+.note .n-text{flex:1;display:grid;place-items:center;text-align:center;font-family:var(--hand);font-size:25px;line-height:1.45;word-break:break-word;overflow:hidden}
+.note.done .n-text span{text-decoration:line-through;text-decoration-color:rgba(43,36,20,.45);opacity:.6}
+.note .stamp{position:absolute;right:16px;top:44px;border:2px solid #b8321f;color:#b8321f;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;letter-spacing:.1em;transform:rotate(9deg);opacity:.85;background:rgba(255,255,255,.2);text-align:center;line-height:1.5}
+.note .n-foot{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.note .n-btn{height:40px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:#2b2414;border:1.5px solid rgba(43,36,20,.4)}
+.note .n-btn.main{background:#2b2414;color:#fff5d6;border-color:#2b2414}
+.note .n-btn:active{opacity:.7}
+.pager{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 18px;font-size:13px;color:var(--muted)}
+.pager b{color:var(--text);font-weight:500}
+.form{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.form .line{display:flex;gap:10px}
+.field{flex:1;min-width:0;height:46px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px}
+input[type=date].field{-webkit-appearance:none;appearance:none;color-scheme:dark}
+.add{height:46px;padding:0 18px;border-radius:12px;background:var(--gold);color:#1a1408;font-weight:600;white-space:nowrap}
+.add:active{filter:brightness(.9)}
+
+/* ---------- 底部导航 ---------- */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;z-index:20;
+  display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tabh) + var(--safe-b));padding-bottom:var(--safe-b);
+  background:rgba(16,14,12,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--faint);letter-spacing:.08em}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--gold)}
+
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--safe-b) + 22px);z-index:60;transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  background:var(--gold-soft);color:#1a1408;font-size:13px;font-weight:600;padding:8px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .25s,transform .25s;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* ---------- 底部弹层 ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;z-index:51;background:var(--surface);
+  border-radius:24px 24px 0 0;border-top:1px solid var(--line);padding:0 20px calc(20px + var(--safe-b));
+  transform:translate(-50%,105%);transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;max-height:90dvh;overflow-y:auto;visibility:hidden}
+.sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.grab{height:28px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab i{width:38px;height:4px;border-radius:4px;background:var(--line)}
+.s-h2{font-family:var(--serif);font-size:20px;font-weight:600;text-align:center;margin-bottom:6px}
+.s-label{font-size:12px;color:var(--muted);margin:16px 0 8px}
+.s-note{font-size:12px;color:var(--faint);line-height:1.8;margin-top:8px}
+.sheet .field{width:100%;display:block}
+.sheet textarea{min-height:110px;background:var(--bg)}
+.btn-row{display:grid;gap:10px;margin-top:16px}
+.btn{height:48px;border-radius:12px;border:1px solid var(--line);font-size:15px}
+.btn:active{background:var(--surface2)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+.btn.danger{color:#ff7a66}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app glow">
+  <header class="bar">
+    <div class="brand">四千周</div>
+    <div class="today" id="todayLbl"></div>
+    <button class="icon-btn" id="openSet" aria-label="设置">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <!-- 第一页：人生全览 -->
+  <section class="view on" id="v-home">
+    <div class="g-top"><span><b id="gDone">0</b>周已走过</span><span>还剩 <em id="gLeft">0</em> 周 · <em id="gPct">0%</em></span></div>
+    <div class="g-area" id="glanceWrap" role="button" tabindex="0" aria-label="人生 4000 周全览，点击展开详情">
+      <canvas id="glance"></canvas>
+      <div class="pulse" id="gPulse"></div>
+    </div>
+    <div class="g-foot">
+      <div class="legend"><span><i class="l-past"></i>已结束</span><span><i class="l-now"></i>本周</span><span><i></i>未来</span></div>
+      <button class="g-more" id="gMore">点一下，展开详情 ›</button>
+    </div>
+  </section>
+
+  <!-- 这一年 -->
+  <section class="view" id="v-year">
+    <div class="year-nav">
+      <div><div class="kicker" id="yKicker"></div><h1 id="yTitle"></h1></div>
+      <div class="arrows">
+        <button class="round" id="yPrev" aria-label="上一年"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="round" id="yNext" aria-label="下一年"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <p class="page-sub" id="ySub"></p>
+    <div class="ygrid" id="yGrid"></div>
+    <div class="ymeta"><span id="yMetaL"></span><button id="yMetaR"></button></div>
+    <p class="hint">点任意一个方块，查看或补记那一周 · 左右滑动换一年</p>
+    <div class="section">
+      <h2>这一年写下的</h2>
+      <div id="yEntries"></div>
+    </div>
+  </section>
+
+  <!-- 轨迹 -->
+  <section class="view" id="v-path">
+    <h1 class="page-title">人生轨迹</h1>
+    <p class="page-sub">一条从出生盘旋到第 4000 周的山路。点公路上任意位置，放一个节点，写下注解。</p>
+    <svg id="road" role="img" aria-label="人生轨迹公路"></svg>
+  </section>
+
+  <!-- 清单 -->
+  <section class="view" id="v-list">
+    <h1 class="page-title">人生清单</h1>
+    <p class="page-sub">一张便利贴，一件此生想做的事。左右滑动，翻到下一张。</p>
+    <div class="stack" id="stack"></div>
+    <div class="pager" id="pager"></div>
+    <form class="form" id="tdForm">
+      <div class="line"><input class="field" id="tdText" placeholder="写一张新的便利贴" maxlength="40" autocomplete="off" aria-label="想做的事"><button class="add" type="submit">贴上</button></div>
+    </form>
+  </section>
+</div>
+
+<button class="addfab" id="evAdd" aria-label="按日期添加节点"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<nav class="tabs" aria-label="页面">
+  <button class="tab on" data-v="home"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="16" y="4" width="4" height="4" rx="1"/><rect x="4" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="16" y="10" width="4" height="4" rx="1" opacity=".35"/><rect x="4" y="16" width="4" height="4" rx="1" opacity=".35"/><rect x="10" y="16" width="4" height="4" rx="1" opacity=".35"/><rect x="16" y="16" width="4" height="4" rx="1" opacity=".35"/></svg>总览</button>
+  <button class="tab" data-v="year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>这一年</button>
+  <button class="tab" data-v="path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5h10a3.5 3.5 0 010 7H9a3.5 3.5 0 000 7h10"/></svg>轨迹</button>
+  <button class="tab" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v10l-5 6H5z"/><path d="M19 14h-5v6"/></svg>清单</button>
+</nav>
+
+<!-- 总览详情 -->
+<div class="page glow" id="detail" role="dialog" aria-label="总览详情">
+  <header class="p-bar"><button class="p-btn" id="dBack">‹ 全览</button><div class="p-title">总览详情</div><span></span></header>
+  <div class="p-body">
+    <div class="hero">
+      <div class="lead" id="heroLead">你已经走过</div>
+      <div class="num" id="heroNum">0</div>
+      <div class="unit">周</div>
+      <div class="meter">
+        <div class="track"><div class="fill" id="mFill"></div><div class="knob" id="mKnob"></div></div>
+        <div class="ends"><span id="mPct">0%</span><span>还有 <b id="mLeft">0</b> 周</span></div>
+      </div>
+    </div>
+    <div class="grid-wrap" id="gridWrap">
+      <canvas id="grid" role="img" aria-label="人生 4000 周方格，可点选任意一周"></canvas>
+      <div class="pulse" id="pulse"></div>
+      <div class="pick" id="pick"></div>
+    </div>
+    <div class="grid-ends"><span id="gStart"></span><span id="gEnd"></span></div>
+    <div class="legend center">
+      <span><i class="l-past"></i>已结束</span><span><i class="l-now"></i>本周</span><span><i></i>未来</span>
+      <span><i class="l-note"></i>有记录</span><span><i class="l-ev"></i>轨迹节点</span>
+    </div>
+    <p class="hint">一个方块是七天 · 每行 50 周 · 点任意方块打开那一周</p>
+    <div class="section">
+      <h2>换个尺度，看剩下的时间</h2>
+      <div class="tiles">
+        <div class="tile"><div class="t-num" id="sWeekend">0</div><div class="t-lab">个周末</div></div>
+        <div class="tile"><div class="t-num" id="sSummer">0</div><div class="t-lab">个夏天</div></div>
+        <div class="tile"><div class="t-num" id="sMoon">0</div><div class="t-lab">次满月</div></div>
+        <div class="tile"><div class="t-num" id="sSun">0</div><div class="t-lab">次日出</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>此刻</h2>
+      <div class="rows">
+        <div class="row"><span>年龄</span><b id="rAge"></b></div>
+        <div class="row"><span>已度过</span><b id="rDays"></b></div>
+        <div class="row"><span>正在经历</span><b id="rCur"></b></div>
+        <div class="row"><span>出生</span><b id="rBirth"></b></div>
+        <div class="row"><span>第 4000 周结束于</span><b id="rEnd"></b></div>
+      </div>
+    </div>
+    <p class="quote">绿色是已经走过的路，<br>留白是尚未写下的故事。</p>
+  </div>
+</div>
+
+<!-- 周记录页 -->
+<div class="page" id="record" role="dialog" aria-label="周记录">
+  <header class="p-bar"><button class="p-btn" id="rBack">‹ 返回</button><div class="p-title" id="rTitle">周记录</div><button class="p-act" id="rEdit">编辑</button></header>
+  <div class="p-body" id="recBody">
+    <div class="r-head">
+      <button class="round" id="wPrev" aria-label="上一周"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="r-num"><small>第</small><span id="wNum"></span><small>周</small></div>
+      <button class="round" id="wNext" aria-label="下一周"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="r-dates" id="wDates"></div>
+    <div class="chips" id="wChips"></div>
+    <div class="week-bar" id="wBar" hidden></div>
+    <div class="r-rule"></div>
+    <div id="rRead">
+      <p class="r-text" id="rText"></p>
+      <div class="r-empty" id="rEmpty"><div>空白的一周</div><span id="rEmptyT"></span><br><button class="cta" id="rAdd">补一条记录</button></div>
+    </div>
+    <p class="hint r-hint" id="rHint">左右滑动，翻到相邻的一周</p>
+    <textarea id="wNote" maxlength="4000" aria-label="这一周的记录" hidden></textarea>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<!-- 轨迹节点 -->
+<div class="sheet" id="evSheet" role="dialog" aria-modal="true" aria-label="轨迹节点">
+  <div class="grab"><i></i></div>
+  <div class="s-h2" id="evH">新节点</div>
+  <div class="s-label">节点</div>
+  <input class="field" id="evTitle" placeholder="发生了什么，或将要发生什么" maxlength="20" autocomplete="off">
+  <div class="s-label">位置（日期）</div>
+  <input class="field" id="evDate" type="date">
+  <p class="s-note" id="evInfo"></p>
+  <div class="s-label">注解</div>
+  <textarea id="evNote" maxlength="500" placeholder="为什么它重要？"></textarea>
+  <div class="btn-row">
+    <button class="btn primary" id="evSave">保存</button>
+    <button class="btn danger" id="evDel">删除这个节点</button>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-label="设置">
+  <div class="grab"><i></i></div>
+  <div class="s-h2">设置</div>
+  <div class="s-label">出生日期</div>
+  <input class="field" id="setBirth" type="date">
+  <p class="s-note">每一周从出生那天起算，满七天变绿一个方块。4000 周约等于 76 年 8 个月，它是一把尺子，不是寿命预测。</p>
+  <div class="s-label">数据（只保存在这台设备的浏览器里）</div>
+  <div class="btn-row">
+    <button class="btn" id="exp">导出备份</button>
+    <button class="btn" id="imp">从备份恢复</button>
+    <button class="btn danger" id="wipe">清空所有记录</button>
+  </div>
+  <input type="file" id="impFile" accept="application/json,.json" hidden>
+</div>
+
+<script>
+"use strict";
+const TOTAL=4000, DAY=864e5, WEEK=7*DAY, KEY="weeks4000.v1";
+const PAST=["#8f7040","#a5824a","#b99355","#cba460","#d9b26b","#e6c079"];
+const NOTE_COLORS=["#ffe27a","#ffb9c6","#a9d8ff","#bdf0b3","#ffc98a"];
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const dot=t=>iso(t).replace(/-/g,".");
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return NaN;const t=Date.UTC(+m[1],+m[2]-1,+m[3]);return iso(t)===s?t:NaN;};
+let skew=0; // 设备时钟与网络时间的偏差（毫秒），仅在偏差很大时启用
+const todayT=()=>{const d=new Date(Date.now()+skew);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let toastT=0;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1500);}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}};
+function slideIn(node,d){if(!still()&&node.animate)node.animate([{transform:"translateX("+d*36+"px)",opacity:0},{transform:"none",opacity:1}],{duration:240,easing:"ease-out"});}
+function onSwipe(node,fn){
+  let x0=null,y0=0;
+  node.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;},{passive:true});
+  node.addEventListener("touchend",e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>56&&Math.abs(dx)>2*Math.abs(dy))fn(dx<0?1:-1);},{passive:true});
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+
+/* ================= 数据 ================= */
+const blank=()=>({birth:"1997-03-05",notes:{},events:[],list:[]});
+function clean(o){
+  const s=blank();
+  if(o&&typeof o==="object"){
+    if(Number.isFinite(parse(o.birth)))s.birth=o.birth;
+    if(o.notes&&typeof o.notes==="object")for(const k in o.notes){const i=+k;if(Number.isInteger(i)&&i>=0&&i<TOTAL&&typeof o.notes[k]==="string"&&o.notes[k].trim())s.notes[i]=o.notes[k].slice(0,4000);}
+    if(Array.isArray(o.events))for(const e of o.events)if(e&&typeof e.title==="string"&&Number.isFinite(parse(e.date)))
+      s.events.push({id:String(e.id||uid()),title:e.title.slice(0,20),date:e.date,note:typeof e.note==="string"?e.note.slice(0,500):""});
+    if(Array.isArray(o.list))for(const e of o.list)if(e&&typeof e.text==="string")
+      s.list.push({id:String(e.id||uid()),text:e.text.slice(0,40),done:!!e.done,doneAt:Number.isFinite(parse(e.doneAt))?e.doneAt:null,color:Number.isInteger(e.color)?e.color%NOTE_COLORS.length:s.list.length%NOTE_COLORS.length});
+  }
+  return s;
+}
+let S;
+try{S=clean(JSON.parse(localStorage.getItem(KEY)));}catch(e){S=blank();}
+let storageOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true;}catch(e){storageOk=false;}}
+
+/* ================= 时间 ================= */
+let BIRTH,NOW,END,LIVED,DONE,CUR,by,bm,bd;
+function mk(months){
+  const y=by+Math.floor((bm+months)/12), m=(bm+months)%12;
+  return Date.UTC(y,m,Math.min(bd,new Date(Date.UTC(y,m+1,0)).getUTCDate()));
+}
+function ageAt(t){
+  const d=new Date(t);
+  let months=(d.getUTCFullYear()-by)*12+(d.getUTCMonth()-bm);
+  if(mk(months)>t)months--;
+  months=Math.max(0,months);
+  return {y:Math.floor(months/12),m:months%12,d:Math.max(0,Math.round((t-mk(months))/DAY))};
+}
+const ageText=a=>a.y+" 岁"+(a.m?" "+a.m+" 个月":"");
+const wkStart=i=>BIRTH+i*WEEK;
+const wkOf=t=>Math.floor((t-BIRTH)/WEEK);
+function compute(){
+  BIRTH=parse(S.birth);NOW=todayT();
+  if(BIRTH>NOW){S.birth=iso(NOW);BIRTH=NOW;}
+  const b=new Date(BIRTH);by=b.getUTCFullYear();bm=b.getUTCMonth();bd=b.getUTCDate();
+  END=wkStart(TOTAL)-DAY;
+  LIVED=Math.round((NOW-BIRTH)/DAY);
+  DONE=Math.min(TOTAL,Math.floor(LIVED/7));
+  CUR=DONE<TOTAL?DONE:-1;
+}
+let evWeeks=new Map();
+function indexEvents(){
+  evWeeks=new Map();
+  for(const e of S.events){const i=wkOf(parse(e.date));if(i>=0&&i<TOTAL){if(!evWeeks.has(i))evWeeks.set(i,[]);evWeeks.get(i).push(e);}}
+}
+
+/* ================= 方格绘制（全览与详情共用） ================= */
+function makeGrid(cv,pulse,pick){return {cv,ctx:cv.getContext("2d"),pulse,pick,cols:50,pitch:0,gap:0,ox:0,oy:0,w:0,h:0,labels:false,reveal:1,anim:0};}
+function sizeCanvas(g,w,h){
+  const dpr=Math.min(3,window.devicePixelRatio||1);
+  g.w=w;g.h=h;g.cv.width=Math.round(w*dpr);g.cv.height=Math.round(h*dpr);
+  g.ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function cellXY(g,i){
+  const c=i%g.cols,r=Math.floor(i/g.cols);
+  return [g.ox+c*g.pitch+g.pitch/2, g.oy+r*g.pitch+(g.gap?Math.floor(r/10)*g.gap:0)+g.pitch/2];
+}
+function drawGrid(g,sel){
+  if(!g.w)return;
+  const ctx=g.ctx;ctx.clearRect(0,0,g.w,g.h);
+  const s=Math.max(1.5,g.pitch*.78),rad=Math.min(2,s*.2),lit=Math.floor(DONE*g.reveal);
+  const groups={future:[],past:[],fnote:[],note:[],ev:[]};
+  for(let i=0;i<TOTAL;i++){
+    if(i===CUR)continue;
+    const past=i<lit;
+    if(evWeeks.has(i))groups.ev.push(i);
+    else if(S.notes[i])groups[past?"note":"fnote"].push(i);
+    else groups[past?"past":"future"].push(i);
+  }
+  const paint=(list,color,k)=>{
+    const z=s*(k||1);ctx.fillStyle=color;ctx.beginPath();
+    for(const i of list){const [x,y]=cellXY(g,i);if(ctx.roundRect)ctx.roundRect(x-z/2,y-z/2,z,z,rad);else ctx.rect(x-z/2,y-z/2,z,z);}
+    ctx.fill();
+  };
+  paint(groups.future,"#39322a");
+  paint(groups.fnote,"#7d7364");
+  for(let b=0;b<PAST.length;b++){const lo=b*DONE/PAST.length,hi=(b+1)*DONE/PAST.length;paint(groups.past.filter(i=>i>=lo&&i<hi),PAST[b]);}
+  paint(groups.note,"#fff7e3");
+  paint(groups.ev,"#7ad0bd",1.1);
+  if(CUR>=0){ctx.shadowColor="#ff6a3d";ctx.shadowBlur=10;paint([CUR],"#ff6a3d",1.2);ctx.shadowBlur=0;}
+  if(g.labels){
+    ctx.font="10px "+getComputedStyle(document.body).fontFamily;ctx.textBaseline="middle";ctx.textAlign="left";
+    for(let k=1;k<8;k++){
+      const y=k*10*g.pitch+(k-1)*g.gap+g.gap/2,label=(k*500)+" 周 · "+ageAt(wkStart(k*500)).y+" 岁";
+      ctx.fillStyle="#6b6255";ctx.fillText(label,1,y);
+      const tw=ctx.measureText(label).width;
+      ctx.fillStyle="#2f2a24";ctx.fillRect(tw+10,Math.round(y),g.w-tw-10,1);
+    }
+  }
+  place(g,g.pulse,CUR,Math.max(6,g.pitch*1.1));
+  if(g.pick)place(g,g.pick,sel==null?-1:sel,g.pitch*1.5);
+}
+function place(g,node,i,size){
+  if(i<0){node.style.display="none";return;}
+  const [x,y]=cellXY(g,i);
+  node.style.display="block";node.style.left=x+"px";node.style.top=y+"px";node.style.width=node.style.height=size+"px";
+}
+function animateGrid(g,animate){
+  cancelAnimationFrame(g.anim);
+  if(animate&&!still()){
+    const t0=performance.now();
+    (function step(t){const k=Math.min(1,(t-t0)/1200);g.reveal=1-Math.pow(1-k,3);drawGrid(g,g===GD?recIdx:null);if(k<1)g.anim=requestAnimationFrame(step);})(t0);
+  }else{g.reveal=1;drawGrid(g,g===GD?recIdx:null);}
+}
+function countUp(node,to,ms){
+  if(still()||!ms){node.textContent=fmt(to);return;}
+  const t0=performance.now();
+  (function step(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);node.textContent=fmt(to*e);if(k<1)requestAnimationFrame(step);})(t0);
+}
+
+/* ---------- 第一页：一屏看完 4000 周 ---------- */
+const GA=makeGrid($("glance"),$("gPulse"),null);
+function layoutGlance(){
+  const wrap=$("glanceWrap"),w=wrap.clientWidth,h=wrap.clientHeight;
+  if(!w||!h)return false;
+  let best=50,size=0;
+  for(const c of [40,50,80,100]){const p=Math.min(w/c,h/(TOTAL/c));if(p>size){size=p;best=c;}}
+  sizeCanvas(GA,w,h);
+  GA.cols=best;GA.pitch=size;GA.ox=(w-best*size)/2;GA.oy=(h-(TOTAL/best)*size)/2;
+  return true;
+}
+function renderGlance(animate){
+  $("gLeft").textContent=fmt(TOTAL-DONE);$("gPct").textContent=(DONE/TOTAL*100).toFixed(1)+"%";
+  countUp($("gDone"),DONE,animate?1200:0);
+  if(layoutGlance())animateGrid(GA,animate);
+}
+new ResizeObserver(()=>{if(view==="home"&&layoutGlance())drawGrid(GA);}).observe($("glanceWrap"));
+$("glanceWrap").onclick=openDetail;
+$("gMore").onclick=openDetail;
+$("glanceWrap").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDetail();}});
+
+/* ---------- 总览详情 ---------- */
+const GD=makeGrid($("grid"),$("pulse"),$("pick"));
+GD.labels=true;GD.gap=18;
+function layoutDetail(){
+  const w=$("gridWrap").clientWidth;if(!w)return false;
+  GD.pitch=w/50;const h=80*GD.pitch+7*GD.gap;
+  $("grid").style.height=h+"px";sizeCanvas(GD,w,h);
+  return true;
+}
+function renderDetail(animate){
+  const left=TOTAL-DONE,pct=DONE/TOTAL*100;
+  $("heroLead").textContent=DONE>=TOTAL?"你已走完全部":"你已经走过";
+  countUp($("heroNum"),DONE,animate?1200:0);
+  $("mPct").textContent=pct.toFixed(1)+"%";$("mLeft").textContent=fmt(left);
+  requestAnimationFrame(()=>{$("mFill").style.width=pct+"%";$("mKnob").style.left=pct+"%";});
+  $("gStart").textContent="出生 "+dot(BIRTH);$("gEnd").textContent="第 4000 周 "+dot(END);
+  const daysLeft=Math.max(0,TOTAL*7-LIVED);
+  $("sWeekend").textContent=fmt(left);
+  $("sSummer").textContent=fmt(Math.floor(daysLeft/365.2425));
+  $("sMoon").textContent=fmt(Math.floor(daysLeft/29.5306));
+  $("sSun").textContent=fmt(daysLeft);
+  const a=ageAt(NOW);
+  $("rAge").textContent=a.y+" 岁 "+a.m+" 个月 "+a.d+" 天";
+  $("rDays").textContent=fmt(LIVED)+" 天";
+  $("rCur").textContent=CUR>=0?"第 "+fmt(CUR+1)+" 周 · 第 "+(LIVED%7+1)+" 天":"4000 周之外，每一周都是馈赠";
+  $("rBirth").textContent=dot(BIRTH);
+  $("rEnd").textContent=dot(END);
+  if(layoutDetail())animateGrid(GD,animate);
+}
+$("grid").addEventListener("click",ev=>{
+  const b=$("grid").getBoundingClientRect(),x=ev.clientX-b.left,y=ev.clientY-b.top;
+  const c=Math.min(49,Math.max(0,Math.floor(x/GD.pitch))),block=10*GD.pitch+GD.gap;
+  const k=Math.min(7,Math.max(0,Math.floor((y+GD.gap/2)/block)));
+  const r=Math.min(9,Math.max(0,Math.floor((y-k*block)/GD.pitch)));
+  openWeek((k*10+r)*50+c);
+});
+function openDetail(){if($("detail").classList.contains("on"))return;pushLayer();$("detail").scrollTop=0;$("detail").classList.add("on");lock();renderDetail(true);}
+function closeDetail(){$("detail").classList.remove("on");lock();if(view==="home")renderGlance(false);}
+$("dBack").onclick=back;
+const lock=()=>document.body.classList.toggle("lock",!!document.querySelector(".page.on"));
+
+/* ================= 这一年 ================= */
+let yAge=0;
+const maxAge=()=>ageAt(wkStart(TOTAL-1)).y;
+function yearRange(n){
+  const a=mk(n*12),b=mk((n+1)*12);
+  return {a,b,i0:Math.ceil((a-BIRTH)/WEEK),i1:Math.min(TOTAL,Math.ceil((b-BIRTH)/WEEK))-1};
+}
+function renderYear(anim){
+  const cur=Math.min(ageAt(NOW).y,maxAge()),{a,b,i0,i1}=yearRange(yAge);
+  $("yKicker").textContent=yAge===cur?"此刻所在的一年":yAge<cur?"已经过去的一年":"尚未到来的一年";
+  $("yTitle").textContent=yAge+" 岁这一年";
+  $("ySub").textContent=dot(a)+" — "+dot(b-DAY);
+  $("yPrev").disabled=yAge<=0;$("yNext").disabled=yAge>=maxAge();
+  const box=$("yGrid");box.textContent="";
+  let past=0;
+  for(let i=i0;i<=i1;i++){
+    const c=el("button","yc");
+    if(i<DONE){c.classList.add("past");past++;}else if(i===CUR)c.classList.add("now");
+    if(S.notes[i])c.classList.add("has");
+    if(evWeeks.has(i))c.classList.add("ev");
+    c.setAttribute("aria-label","第 "+(i+1)+" 周，"+dot(wkStart(i))+" 起"+(S.notes[i]?"，有记录":""));
+    if(anim){c.classList.add("in");c.style.animationDelay=(i-i0)*7+"ms";}
+    c.onclick=()=>openWeek(i);
+    box.appendChild(c);
+  }
+  $("yMetaL").textContent="共 "+(i1-i0+1)+" 周 · 已结束 "+past+" 周";
+  $("yMetaR").textContent=yAge===cur?"距 "+(yAge+1)+" 岁生日 "+Math.round((b-NOW)/DAY)+" 天":"回到 "+cur+" 岁 ›";
+  $("yMetaR").disabled=yAge===cur;
+  $("yMetaR").onclick=()=>{const d=cur>yAge?1:-1;yAge=cur;renderYear(true);slideIn($("yGrid"),d);};
+  const list=$("yEntries");list.textContent="";
+  const ids=Object.keys(S.notes).map(Number).filter(i=>i>=i0&&i<=i1).sort((x,y)=>y-x);
+  if(!ids.length){
+    const e=el("div","empty",yAge<=cur?"这一年还没有留下记录。":"这一年还没有到来，可以先给它留一句话。");
+    if(yAge===cur&&CUR>=0){e.appendChild(el("br"));const b2=el("button","cta","记下这一周");b2.onclick=()=>openWeek(CUR,true);e.appendChild(b2);}
+    list.appendChild(e);
+  }
+  for(const i of ids){
+    const b2=el("button","entry"),top=el("div","e-top");
+    top.appendChild(el("b",null,"第 "+fmt(i+1)+" 周"));top.appendChild(el("span",null,dot(wkStart(i))+" 起"));
+    b2.appendChild(top);b2.appendChild(el("p",null,S.notes[i]));b2.onclick=()=>openWeek(i);list.appendChild(b2);
+  }
+}
+function stepYear(d){
+  const n=yAge+d;if(n<0||n>maxAge())return;
+  yAge=n;renderYear(true);slideIn($("yGrid"),d);
+}
+$("yPrev").onclick=()=>stepYear(-1);
+$("yNext").onclick=()=>stepYear(1);
+onSwipe($("yGrid"),stepYear);
+
+/* ================= 周记录页（全屏，只读 + 编辑） ================= */
+let recIdx=-1,editing=false;
+function openWeek(i,startEditing){
+  recIdx=Math.min(TOTAL-1,Math.max(0,i));editing=!!startEditing;
+  renderRecord();
+  if(!$("record").classList.contains("on"))pushLayer();
+  $("record").scrollTop=0;$("record").classList.add("on");lock();
+  if(GD.w)place(GD,GD.pick,recIdx,GD.pitch*1.5);
+  if(editing)setTimeout(()=>$("wNote").focus(),350);
+}
+function renderRecord(){
+  const i=recIdx,a=wkStart(i),st=i<DONE?"past":i===CUR?"now":"future",text=S.notes[i]||"";
+  $("wNum").textContent=fmt(i+1);
+  $("wDates").textContent=dot(a)+" — "+dot(a+6*DAY);
+  const chips=$("wChips");chips.textContent="";
+  chips.appendChild(el("span","chip "+st,st==="past"?"已结束":st==="now"?"正在经历":"尚未到来"));
+  chips.appendChild(el("span","chip",ageText(ageAt(a))));
+  if(st==="future")chips.appendChild(el("span","chip",fmt(i-DONE)+" 周之后"));
+  if(st==="past")chips.appendChild(el("span","chip",fmt(DONE-i)+" 周之前"));
+  for(const e of evWeeks.get(i)||[])chips.appendChild(el("span","chip ev",e.title));
+  const bar=$("wBar");bar.hidden=st!=="now";bar.textContent="";
+  if(st==="now")for(let d=0;d<7;d++)bar.appendChild(el("i",d<=LIVED%7?"f":""));
+  $("rRead").hidden=$("rHint").hidden=editing;$("wNote").hidden=!editing;
+  $("wPrev").style.visibility=$("wNext").style.visibility=editing?"hidden":"";
+  $("wPrev").disabled=i<=0;$("wNext").disabled=i>=TOTAL-1;
+  $("rBack").textContent=editing?"取消":"‹ 返回";
+  $("rEdit").textContent=editing?"保存":"编辑";
+  $("rTitle").textContent=editing?"编辑记录":"周记录";
+  if(editing){
+    $("wNote").value=text;
+    $("wNote").placeholder=st==="future"?"给未来的这一周留一句话…":st==="now"?"这一周，想记住什么？":"那一周，发生过什么？";
+  }else{
+    $("rText").textContent=text;$("rText").hidden=!text;$("rEmpty").hidden=!!text;
+    $("rEmptyT").textContent=st==="future"?"它还没有到来，可以先留一句话。":st==="now"?"这一周正在发生。":"那一周没有留下文字，现在补上也不迟。";
+    $("rAdd").textContent=st==="future"?"写给这一周":"补一条记录";
+  }
+}
+function startEdit(){editing=true;renderRecord();$("wNote").focus();}
+function saveRecord(){
+  const v=$("wNote").value.trim();
+  if(v)S.notes[recIdx]=v;else delete S.notes[recIdx];
+  save();editing=false;renderRecord();
+  if(storageOk)toast(v?"已保存":"已清空这一周");
+  if(!storageOk)alert("保存失败：浏览器存储不可用，这条记录在关闭页面后会丢失。");
+}
+function cancelEdit(){
+  if($("wNote").value.trim()!==(S.notes[recIdx]||"")&&!confirm("放弃未保存的修改？"))return false;
+  editing=false;return true;
+}
+function closeRecord(){
+  if(editing&&!cancelEdit())return false;
+  $("wNote").blur();
+  $("record").classList.remove("on");recIdx=-1;lock();
+  refresh(false);
+  if($("detail").classList.contains("on"))drawGrid(GD,null);
+  return true;
+}
+$("rEdit").onclick=()=>editing?saveRecord():startEdit();
+$("rAdd").onclick=startEdit;
+$("rBack").onclick=()=>{
+  if(editing){if(!cancelEdit())return;if(S.notes[recIdx]){renderRecord();return;}}
+  back();
+};
+function stepWeek(d){
+  const n=recIdx+d;if(editing||n<0||n>=TOTAL)return;
+  openWeek(n);slideIn($("recBody"),d);
+}
+$("wPrev").onclick=()=>stepWeek(-1);
+$("wNext").onclick=()=>stepWeek(1);
+onSwipe($("record"),stepWeek);
+
+/* ================= 轨迹：环山公路 ================= */
+const NS="http://www.w3.org/2000/svg";
+function sv(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+const RD={R:62,rows:8,y0:64,pad:18,w:0,xL:0,xR:0,S:0,A:0,L:0,pts:[]};
+function roadGeom(w){
+  RD.w=w;RD.xL=RD.pad+RD.R;RD.xR=w-RD.pad-RD.R;RD.S=RD.xR-RD.xL;RD.A=Math.PI*RD.R;
+  RD.L=RD.rows*RD.S+(RD.rows-1)*RD.A;
+  RD.pts=[];for(let i=0;i<=900;i++)RD.pts.push(roadPoint(i/900));
+}
+function roadPoint(f){ // f: 0=出生 … 1=第 4000 周结束
+  const s=Math.min(1,Math.max(0,f))*RD.L,seg=RD.S+RD.A;
+  const k=Math.min(RD.rows-1,Math.floor(s/seg)),r=s-k*seg,dir=k%2?-1:1,y=RD.y0+k*2*RD.R;
+  if(r<=RD.S)return [dir>0?RD.xL+r:RD.xR-r,y];
+  const th=(r-RD.S)/RD.R,cx=dir>0?RD.xR:RD.xL;
+  return [cx+dir*RD.R*Math.sin(th),y+RD.R-RD.R*Math.cos(th)];
+}
+function roadPath(){
+  let d="M"+RD.xL+","+RD.y0;
+  for(let k=0;k<RD.rows;k++){
+    const right=k%2===0,y=RD.y0+k*2*RD.R;
+    d+=" H"+(right?RD.xR:RD.xL);
+    if(k<RD.rows-1)d+=" A"+RD.R+","+RD.R+" 0 0 "+(right?1:0)+" "+(right?RD.xR:RD.xL)+","+(y+2*RD.R);
+  }
+  return d;
+}
+const fracOf=t=>Math.min(1,Math.max(0,(t-BIRTH)/(END-BIRTH)));
+const dateOfFrac=f=>BIRTH+Math.round(f*(END-BIRTH)/DAY)*DAY;
+const arcSide=x=>x>RD.xR+1?1:x<RD.xL-1?-1:0; // 1=右侧弯道，-1=左侧弯道
+const anchorAt=x=>x<RD.w*.3?"start":x>RD.w*.7?"end":"middle";
+function renderPath(animate){
+  const svg=$("road"),w=svg.clientWidth||svg.parentNode.clientWidth;if(!w)return;
+  roadGeom(w);
+  const h=RD.y0+(RD.rows-1)*2*RD.R+70;
+  svg.setAttribute("viewBox","0 0 "+w+" "+h);svg.style.height=h+"px";svg.textContent="";
+  const d=roadPath(),fNow=fracOf(NOW);
+  // 山的等高线
+  for(let k=0;k<RD.rows-1;k++){
+    const cx=k%2?RD.xL:RD.xR,cy=RD.y0+k*2*RD.R+RD.R;
+    for(const q of [.62,.38,.16])svg.appendChild(sv("circle",{cx,cy,r:RD.R*q,fill:"none",stroke:"#1c1915","stroke-width":1}));
+  }
+  svg.appendChild(sv("path",{d,fill:"none",stroke:"#070605","stroke-width":30,"stroke-linecap":"round",opacity:.6}));
+  svg.appendChild(sv("path",{d,fill:"none",stroke:"#2b2621","stroke-width":24,"stroke-linecap":"round"}));
+  const done=sv("path",{d,fill:"none",stroke:"url(#roadGold)","stroke-width":24,"stroke-linecap":"round","stroke-dasharray":(RD.L*fNow)+" "+(RD.L*2)});
+  const defs=sv("defs",{}),lg=sv("linearGradient",{id:"roadGold",gradientUnits:"userSpaceOnUse",x1:0,y1:RD.y0,x2:0,y2:roadPoint(fNow)[1]+12});
+  lg.appendChild(sv("stop",{offset:0,"stop-color":"#7d6238"}));lg.appendChild(sv("stop",{offset:1,"stop-color":"#d9b26b"}));
+  defs.appendChild(lg);svg.appendChild(defs);svg.appendChild(done);
+  if(animate&&!still()&&done.animate)done.animate([{strokeDashoffset:RD.L*fNow},{strokeDashoffset:0}],{duration:1300,easing:"cubic-bezier(.3,.6,.2,1)"});
+  svg.appendChild(sv("path",{d,fill:"none",stroke:"rgba(255,255,255,.4)","stroke-width":1.5,"stroke-dasharray":"7 9"}));
+  // 每十年一块里程牌
+  for(let n=10;n<=maxAge();n+=10){
+    const [x,y]=roadPoint(fracOf(mk(n*12)));
+    svg.appendChild(sv("circle",{cx:x,cy:y,r:10,fill:"#100e0c",stroke:"#4a4238","stroke-width":1}));
+    svg.appendChild(sv("text",{x,y:y+3.5,"text-anchor":"middle",style:"fill:#a09584;font-size:10px"},n));
+  }
+  // 起点与终点
+  let p=roadPoint(0);
+  svg.appendChild(sv("circle",{cx:p[0],cy:p[1],r:6,fill:"#f6e3b8"}));
+  svg.appendChild(sv("text",{x:p[0]-8,y:p[1]-22,class:"n-sub"},"出生 · "+dot(BIRTH)));
+  p=roadPoint(1);
+  svg.appendChild(sv("path",{d:"M"+p[0]+","+(p[1]+4)+" v-26 l15,6 l-15,6",fill:"#ff6a3d",stroke:"#ff6a3d","stroke-width":1.5,"stroke-linejoin":"round"}));
+  svg.appendChild(sv("text",{x:p[0]-8,y:p[1]+34,class:"n-sub"},"第 4000 周 · "+dot(END)));
+  // 可点击的路面（透明、加宽，方便手指）
+  const hitPath=sv("path",{d,fill:"none",stroke:"transparent","stroke-width":44,"stroke-linecap":"round",class:"roadhit","pointer-events":"stroke"});
+  hitPath.addEventListener("click",ev=>{
+    const b=svg.getBoundingClientRect(),x=ev.clientX-b.left,y=ev.clientY-b.top;
+    let bi=0,bd2=1e9;
+    RD.pts.forEach((q,i)=>{const dd=(q[0]-x)**2+(q[1]-y)**2;if(dd<bd2){bd2=dd;bi=i;}});
+    openEvent(null,dateOfFrac(bi/900),true);
+  });
+  svg.appendChild(hitPath);
+  // 标签占位表，后放的标签会避开已占用的位置
+  const boxes=[];
+  const tw=(str,cjk,lat)=>{let w=0;for(const ch of str)w+=ch.charCodeAt(0)>255?cjk:lat;return w;};
+  const boxOf=(x,anc,top,bottom,w)=>{const x0=anc==="start"?x:anc==="end"?x-w:x-w/2;return [x0-4,top,x0+w+4,bottom];};
+  const clash=bx=>boxes.some(o=>bx[0]<o[2]&&bx[2]>o[0]&&bx[1]<o[3]&&bx[3]>o[1]);
+  p=roadPoint(0);boxes.push(boxOf(p[0]-8,"start",p[1]-34,p[1]-18,100));
+  p=roadPoint(1);boxes.push(boxOf(p[0]-8,"start",p[1]-26,p[1]+38,124));
+  const evs=S.events.map(e=>({e,t:parse(e.date)})).sort((x,y)=>x.t-y.t);
+  for(const v of evs){v.p=roadPoint(fracOf(v.t));boxes.push([v.p[0]-10,v.p[1]-10,v.p[0]+10,v.p[1]+10]);}
+  // 今天
+  if(NOW<=END){
+    const [x,y]=roadPoint(fNow),side=arcSide(x),label="今天 · "+ageText(ageAt(NOW));
+    svg.appendChild(sv("circle",{cx:x,cy:y,r:14,fill:"#ff6a3d",opacity:.22,"pointer-events":"none"}));
+    svg.appendChild(sv("circle",{cx:x,cy:y,r:7,fill:"#ff6a3d",stroke:"#100e0c","stroke-width":2,"pointer-events":"none"}));
+    const lx=side?x-side*20:x,ly=side?y+34:y+30,anc=side?(side>0?"end":"start"):anchorAt(x);
+    svg.appendChild(sv("text",{x:lx,y:ly,"text-anchor":anc,class:"today-t"},label));
+    boxes.push([x-12,y-12,x+12,y+12],boxOf(lx,anc,ly-12,ly+4,tw(label,11,6.2)));
+  }
+  // 节点
+  evs.forEach(({e,t,p:[x,y]},idx)=>{
+    const future=t>NOW,side=arcSide(x);
+    const title=e.title.length>9?e.title.slice(0,9)+"…":e.title,sub=dot(t)+(e.note?" · 有注解":"");
+    const w=Math.max(tw(title,14,8),tw(sub,10,5.8)),anc=side?(side>0?"end":"start"):anchorAt(x),tx=x-side*20;
+    const U={ty:y-22,sy:y-40,ln:-16},D={ty:y+32,sy:y+46,ln:16},U2={ty:y-60,sy:y-78,ln:-54},D2={ty:y+70,sy:y+84,ln:54};
+    const cands=side?[{ty:y+3,sy:y+17},{ty:y-34,sy:y-20},{ty:y+38,sy:y+52}]:idx%2?[D,U,D2,U2]:[U,D,U2,D2];
+    const bx=c=>boxOf(tx,anc,Math.min(c.ty,c.sy)-13,Math.max(c.ty,c.sy)+4,w);
+    const c=cands.find(k=>!clash(bx(k)))||cands[0];boxes.push(bx(c));
+    const g=sv("g",{class:"node",tabindex:0,role:"button","aria-label":e.title+"，"+dot(t)});
+    if(c.ln)g.appendChild(sv("line",{x1:x,y1:y,x2:x,y2:y+c.ln,stroke:"#7ad0bd","stroke-width":1.5}));
+    g.appendChild(sv("circle",{cx:x,cy:y,r:8,fill:future?"#100e0c":"#7ad0bd",stroke:future?"#7ad0bd":"#100e0c","stroke-width":2.5}));
+    g.appendChild(sv("text",{x:tx,y:c.ty,"text-anchor":anc,class:"n-title"},title));
+    g.appendChild(sv("text",{x:tx,y:c.sy,"text-anchor":anc,class:"n-sub"},sub));
+    g.appendChild(sv("circle",{cx:x,cy:y,r:20,fill:"transparent"}));
+    const open=()=>openEvent(e);
+    g.addEventListener("click",ev=>{ev.stopPropagation();open();});
+    g.addEventListener("keydown",ev=>{if(ev.key==="Enter")open();});
+    svg.appendChild(g);
+  });
+}
+let evEditing=null;
+let ghost=null;
+function openEvent(e,t,preview){
+  evEditing=e;ghost=null;
+  if(preview){ // 在点下的位置先放一个虚线落点
+    const q=roadPoint(fracOf(t));
+    ghost=sv("circle",{cx:q[0],cy:q[1],r:11,fill:"rgba(122,208,189,.25)",stroke:"#7ad0bd","stroke-width":2,"stroke-dasharray":"4 3","pointer-events":"none"});
+    $("road").appendChild(ghost);buzz();
+  }
+  $("evH").textContent=e?"编辑节点":"新节点";
+  $("evTitle").value=e?e.title:"";$("evNote").value=e?e.note||"":"";
+  $("evDate").min=S.birth;$("evDate").max=iso(END);
+  $("evDate").value=e?e.date:iso(t==null?NOW:t);
+  $("evDel").hidden=!e;evInfo();show($("evSheet"));
+}
+function evInfo(){
+  const t=parse($("evDate").value);
+  if(!Number.isFinite(t)||t<BIRTH||t>END){$("evInfo").textContent="请选择 "+dot(BIRTH)+" 到 "+dot(END)+" 之间的日期。";return false;}
+  const diff=Math.round((t-NOW)/DAY);
+  if(ghost){const q=roadPoint(fracOf(t));ghost.setAttribute("cx",q[0]);ghost.setAttribute("cy",q[1]);}
+  $("evInfo").textContent=ageText(ageAt(t))+" · 第 "+fmt(wkOf(t)+1)+" 周 · "+(diff>0?fmt(diff)+" 天后":diff<0?fmt(-diff)+" 天前":"就是今天");
+  return true;
+}
+$("evDate").addEventListener("change",evInfo);
+$("evSave").onclick=()=>{
+  const title=$("evTitle").value.trim();
+  if(!title){$("evTitle").focus();return;}
+  if(!evInfo()){$("evDate").focus();return;}
+  const data={title,date:$("evDate").value,note:$("evNote").value.trim()};
+  if(evEditing)Object.assign(evEditing,data);else S.events.push(Object.assign({id:uid()},data));
+  toast(evEditing?"节点已更新":"节点已放到路上");
+  save();indexEvents();back();renderPath();
+};
+$("evDel").onclick=()=>{
+  if(!evEditing||!confirm("删除节点「"+evEditing.title+"」？"))return;
+  S.events=S.events.filter(x=>x!==evEditing);save();indexEvents();back();renderPath();
+};
+$("evAdd").onclick=()=>openEvent(null,NOW);
+
+/* ================= 清单：便利贴 ================= */
+let topIdx=0;
+const ROT=["-1.5deg","4.5deg","-6deg","9deg","9deg"],SHIFT=["0px","7px","-8px","4px","4px"];
+function renderList(mode){
+  const n=S.list.length,stack=$("stack");stack.textContent="";
+  const pager=$("pager");pager.textContent="";
+  if(!n){
+    const c=el("div","note");c.style.background=NOTE_COLORS[0];c.style.setProperty("--k",0);c.style.setProperty("--r","-1.5deg");c.style.setProperty("--x","0px");
+    const t=el("div","n-text");t.appendChild(el("span",null,"四千周里，\n你最想做的是什么？"));t.firstChild.style.whiteSpace="pre-line";t.firstChild.style.opacity=.55;
+    c.appendChild(t);stack.appendChild(c);
+    pager.appendChild(el("span",null,"在下面写下第一张"));
+    return;
+  }
+  topIdx=((topIdx%n)+n)%n;
+  for(let k=Math.min(n,4)-1;k>=0;k--)stack.appendChild(noteEl(S.list[(topIdx+k)%n],k,mode));
+  const prev=el("button","round");prev.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  prev.setAttribute("aria-label","上一张");prev.disabled=n<2;prev.onclick=()=>{topIdx--;buzz();renderList("prev");};
+  const next=el("button","round");next.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  next.setAttribute("aria-label","下一张");next.disabled=n<2;next.onclick=()=>flyTop(-1);
+  const mid=el("span");mid.appendChild(el("b",null,"第 "+(topIdx+1)+" / "+n+" 张"));
+  mid.appendChild(document.createTextNode(" · 已完成 "+S.list.filter(x=>x.done).length));
+  pager.appendChild(prev);pager.appendChild(mid);pager.appendChild(next);
+}
+function noteEl(it,k,mode){
+  const c=el("div","note"+(k?" under":"")+(it.done?" done":""));
+  c.style.background=NOTE_COLORS[it.color%NOTE_COLORS.length];
+  c.style.setProperty("--k",k);c.style.setProperty("--r",ROT[k]);c.style.setProperty("--x",SHIFT[k]);c.style.zIndex=10-k;
+  if(mode==="next"){c.classList.add("rise");c.style.setProperty("--x0",SHIFT[k+1]);c.style.setProperty("--r0",ROT[k+1]);}
+  if(!k&&mode==="prev")c.classList.add("drop");
+  if(!k&&mode==="new")c.classList.add("pop");
+  const t=el("div","n-text");t.appendChild(el("span",null,it.text));c.appendChild(t);
+  if(it.done){
+    const i=it.doneAt?wkOf(parse(it.doneAt)):-1;
+    const st=el("div","stamp"+(!k&&mode==="done"?" hit":""),"已完成");
+    if(i>=0&&i<TOTAL){st.appendChild(el("br"));st.appendChild(document.createTextNode("第 "+fmt(i+1)+" 周"));}
+    c.appendChild(st);
+  }
+  const foot=el("div","n-foot");
+  const del=el("button","n-btn","撕掉"),ok=el("button","n-btn main",it.done?"撤销完成":"完成了");
+  foot.appendChild(del);foot.appendChild(ok);c.appendChild(foot);
+  if(k){c.setAttribute("aria-hidden","true");del.tabIndex=ok.tabIndex=-1;return c;}
+  ok.onclick=()=>{it.done=!it.done;it.doneAt=it.done?iso(NOW):null;save();buzz();renderList(it.done?"done":"");};
+  del.onclick=()=>{if(confirm("撕掉「"+it.text+"」这张便利贴？")){S.list=S.list.filter(x=>x!==it);save();renderList();}};
+  // 左右滑动翻到下一张
+  let x0=null,dx=0,drag=false;
+  c.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;x0=e.clientX;dx=0;drag=false;});
+  c.addEventListener("pointermove",e=>{
+    if(x0==null)return;dx=e.clientX-x0;
+    if(!drag&&Math.abs(dx)>8){drag=true;try{c.setPointerCapture(e.pointerId);}catch(_){}c.style.transition="none";}
+    if(drag)c.style.transform="translate("+dx+"px,"+Math.abs(dx)*.06+"px) rotate("+dx*.05+"deg)";
+  });
+  const up=()=>{
+    if(x0==null)return;x0=null;c.style.transition="";
+    if(drag&&Math.abs(dx)>70&&S.list.length>1)flyTop(dx<0?-1:1);else c.style.transform="";
+    drag=false;
+  };
+  c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+  return c;
+}
+let flying=false;
+function flyTop(dir){
+  if(flying||S.list.length<2)return;
+  const c=$("stack").lastElementChild;flying=true;
+  c.style.transition="transform .26s ease-in";
+  c.style.transform="translate("+dir*520+"px,50px) rotate("+dir*24+"deg)";
+  buzz();
+  setTimeout(()=>{flying=false;topIdx++;renderList("next");},still()?0:230);
+}
+$("tdForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const text=$("tdText").value.trim();if(!text){$("tdText").focus();return;}
+  const last=S.list.length?S.list[0].color:-1;
+  S.list.unshift({id:uid(),text,done:false,doneAt:null,color:(last+1)%NOTE_COLORS.length});
+  save();$("tdText").value="";topIdx=0;renderList("new");
+});
+
+/* ================= 弹层 ================= */
+let openSheet=null;
+function show(sheet){
+  if(openSheet&&openSheet!==sheet)openSheet.classList.remove("on");
+  if(!openSheet)pushLayer();
+  openSheet=sheet;sheet.style.transform="";sheet.scrollTop=0;sheet.classList.add("on");$("scrim").classList.add("on");
+}
+function hideNow(){
+  if(!openSheet)return;
+  if(document.activeElement&&openSheet.contains(document.activeElement))document.activeElement.blur();
+  openSheet.style.transform="";openSheet.classList.remove("on");$("scrim").classList.remove("on");openSheet=null;
+  if(view==="path")renderPath();
+}
+let depth=0,backing=false;
+function pushLayer(){try{history.pushState({d:depth+1},"");depth++;}catch(e){}}
+function closeTop(){
+  if(openSheet)hideNow();
+  else if($("record").classList.contains("on")){if(!closeRecord())pushLayer();}
+  else if($("detail").classList.contains("on"))closeDetail();
+}
+function back(){
+  if(backing)return;
+  if(depth>0){backing=true;history.back();}else closeTop();
+}
+window.addEventListener("popstate",()=>{backing=false;depth=Math.max(0,depth-1);closeTop();});
+$("scrim").onclick=back;
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  back();
+});
+document.querySelectorAll(".grab").forEach(g=>{
+  let y0=null,dy=0;const sh=g.parentElement;
+  g.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;g.setPointerCapture(e.pointerId);sh.style.transition="none";});
+  g.addEventListener("pointermove",e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform="translate(-50%,"+dy+"px)";});
+  const up=()=>{if(y0==null)return;y0=null;sh.style.transition="";if(dy>70||dy<4)back();else sh.style.transform="";};
+  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up);
+});
+
+/* ================= 设置 ================= */
+$("openSet").onclick=()=>{$("setBirth").value=S.birth;$("setBirth").max=iso(todayT());show($("setSheet"));};
+$("setBirth").addEventListener("change",e=>{
+  const t=parse(e.target.value);
+  if(!Number.isFinite(t)||t>todayT()){e.target.value=S.birth;return;}
+  if(e.target.value===S.birth)return;
+  if(Object.keys(S.notes).length&&!confirm("每周的记录是按「第几周」保存的，修改出生日期后它们对应的日期会随之移动。继续吗？")){e.target.value=S.birth;return;}
+  S.birth=e.target.value;save();boot(true);
+});
+$("exp").onclick=()=>{
+  const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
+  a.download="四千周-备份-"+iso(todayT())+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$("imp").onclick=()=>$("impFile").click();
+$("impFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());
+    if(!o||typeof o!=="object"||!Number.isFinite(parse(o.birth)))throw 0;
+    if(!confirm("恢复备份会替换当前的全部记录，继续吗？"))return;
+    S=clean(o);save();back();boot(true);
+  }catch(err){alert("这个文件不是有效的备份。");}
+});
+$("wipe").onclick=()=>{
+  if(!confirm("将清空所有周记录、轨迹节点和便利贴，且无法恢复。确定吗？"))return;
+  const birth=S.birth;S=blank();S.birth=birth;save();back();boot(true);
+};
+
+/* ================= 导航与启动 ================= */
+let view="home";
+function refresh(animate){
+  $("evAdd").classList.toggle("on",view==="path");
+  if(view==="home")renderGlance(animate);
+  else if(view==="year")renderYear(animate);
+  else if(view==="path")renderPath(animate);
+  else renderList();
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  if(view===b.dataset.v){window.scrollTo({top:0,behavior:"smooth"});return;}
+  view=b.dataset.v;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+view));
+  window.scrollTo(0,0);
+  if(view==="year")yAge=Math.min(ageAt(NOW).y,maxAge());
+  refresh(true);
+});
+function boot(animate){
+  compute();indexEvents();
+  yAge=Math.min(ageAt(NOW).y,maxAge());
+  $("todayLbl").textContent="今天 "+dot(NOW);
+  refresh(animate);
+  if($("detail").classList.contains("on"))renderDetail(false);
+}
+boot(true);
+window.addEventListener("resize",()=>{
+  if($("detail").classList.contains("on")&&layoutDetail())drawGrid(GD,recIdx<0?null:recIdx);
+  if(view==="path")renderPath();
+});
+/* ---------- 与现实时间同步 ---------- */
+// 每次打开、回到前台、从后台缓存恢复时都重新读取今天的日期；页面一直开着时每 30 秒检查一次，跨过午夜自动更新。
+function syncToday(){
+  if(todayT()===NOW||editing||openSheet)return; // 正在输入时不打断，下一次检查再同步
+  boot(false);
+  if(recIdx>=0)renderRecord();
+  toast("已同步到今天 · "+dot(NOW));
+}
+// 联网时用服务器时间校验设备时钟；偏差超过一小时就以网络时间为准。离线时使用设备时钟。
+async function checkClock(){
+  if(!/^https?:$/.test(location.protocol))return;
+  try{
+    const r=await fetch(location.pathname+"?t="+Date.now(),{method:"HEAD",cache:"no-store"});
+    const d=Date.parse(r.headers.get("date")||"");
+    if(!Number.isFinite(d))return;
+    const k=d+(+r.headers.get("age")||0)*1000-Date.now();
+    skew=Math.abs(k)>36e5?k:0;
+  }catch(e){}
+  syncToday();
+}
+function wake(){if(document.hidden)return;syncToday();checkClock();}
+document.addEventListener("visibilitychange",wake);
+window.addEventListener("pageshow",wake);
+window.addEventListener("focus",syncToday);
+window.addEventListener("online",checkClock);
+setInterval(syncToday,30000);
+checkClock();
+</script>
+</body>
+</html>
